@@ -1,0 +1,6 @@
+{
+  "name": "İstanbul Anadolu Yakası Tiyatro Ajanı",
+  "description": "Kadıköy, Ataşehir, Üsküdar ve Ümraniye'deki güncel yetişkin tiyatro oyunlarını tarayan, fiyat karşılaştıran ve en uygun bilet seçeneklerini doğrulayan yapay zekâ ajanı.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
