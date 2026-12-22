@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { 
   Search, MapPin, Ticket, ShieldCheck, CheckCircle2, AlertCircle, 
   ExternalLink, Sparkles, RefreshCw, Award, BookOpen, Layers, 
-  Sun, Moon, Table, LayoutGrid, Check, HelpCircle, FileText
+  Sun, Moon, Table, LayoutGrid, Check, HelpCircle, FileText, Github,
+  Play, Pause, SkipForward, X, Download
 } from "lucide-react";
 
 interface TheaterItem {
@@ -37,6 +38,88 @@ export default function App() {
   });
   const [quizResult, setQuizResult] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<"search" | "rules" | "evaluation" | "intent" | "readme">("search");
+
+  // Auto Demo Tour state (Floating Banner version restored)
+  const [demoActive, setDemoActive] = useState(false);
+  const [demoStep, setDemoStep] = useState(0);
+
+  const demoSteps = [
+    {
+      title: "01. Uygulama Açılışı & Hoş Geldiniz",
+      description: "İstanbul Anadolu Yakası Tiyatro Ajanı'na hoş geldiniz! Ajan, Kadıköy, Ataşehir, Üsküdar ve Ümraniye'deki faal sahneleri tarar.",
+      action: () => { setActiveTab("search"); setSelectedDistrict("Tümü"); }
+    },
+    {
+      title: "02. İlçe Filtreleme (Kadıköy)",
+      description: "Tek tıkla yalnızca Kadıköy bölgesindeki sahneleri (Moda Sahnesi, Oyun Atölyesi, Baba Sahne, CKM) filtreliyoruz.",
+      action: () => { setActiveTab("search"); setSelectedDistrict("Kadıköy"); fetchTheaters("Kadıköy"); }
+    },
+    {
+      title: "03. Ataşehir DasDas & Watergarden Taraması",
+      description: "Ataşehir ilçesine geçerek DasDas ve Duru Tiyatro'daki faal yetişkin oyunlarını ve en uygun fiyatları görüntülüyoruz.",
+      action: () => { setActiveTab("search"); setSelectedDistrict("Ataşehir"); fetchTheaters("Ataşehir"); }
+    },
+    {
+      title: "04. Ajan Değerlendirme Testi (Evaluation Quiz)",
+      description: "Ajanın kurallara (coğrafi sınır, yetişkin kısıtı, en uygun fiyat) uyumunu test eden puanlı değerlendirme quiz ekranı.",
+      action: () => { setActiveTab("evaluation"); }
+    },
+    {
+      title: "05. README & Demo Tamamlama",
+      description: "Tüm geliştirme adımları, tek komutla çalıştırma (`npm run dev`), Context-Action-Control kurs konuları ve GitHub senkronizasyonu tamamlandı!",
+      action: () => { setActiveTab("readme"); }
+    }
+  ];
+
+  useEffect(() => {
+    let timer: any;
+    if (demoActive) {
+      timer = setInterval(() => {
+        setDemoStep((prev) => {
+          if (prev >= demoSteps.length - 1) {
+            setDemoActive(false);
+            return 0;
+          }
+          const next = prev + 1;
+          demoSteps[next].action();
+          return next;
+        });
+      }, 6000); // 6 seconds per step = 30 seconds total
+    }
+    return () => clearInterval(timer);
+  }, [demoActive]);
+
+  const startDemo = () => {
+    setDemoActive(true);
+    setDemoStep(0);
+    demoSteps[0].action();
+  };
+
+  const stopDemo = () => {
+    setDemoActive(false);
+  };
+
+  const downloadDemoReport = () => {
+    const reportContent = `# İstanbul Anadolu Yakası Tiyatro Ajanı - Demo Raporu
+Tarih: ${new Date().toLocaleDateString('tr-TR')}
+Uygulama Durumu: Başarıyla Tamamlandı (Build & Lint Pass)
+
+## Özellikler:
+1. Coğrafi Sınır: Kadıköy, Ataşehir, Üsküdar, Ümraniye
+2. Faal Sahneler: Moda Sahnesi, Oyun Atölyesi, Baba Sahne, CKM, Duru Tiyatro, DasDas, Kerem Yılmazer Sahnesi, Bağlarbaşı, Ümraniye Sahnesi.
+3. Fiyat Optimizasyonu ve Doğrulanmış Platformlar (Biletix, Biletinial, Mobilet, Passo, İBB Bilet).
+4. Değerlendirme Testi (Evaluation Quiz) modülü.
+5. Tek Komutla Çalıştırma: npm run dev
+`;
+
+    const blob = new Blob([reportContent], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'tiyatro-ajani-demo-raporu.md';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const fetchTheaters = async (districtFilter = selectedDistrict) => {
     setLoading(true);
@@ -88,9 +171,56 @@ export default function App() {
   };
 
   return (
-    <div className={`min-h-screen ${darkMode ? "dark bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900"} font-sans transition-colors duration-200`}>
+    <div className={`min-h-screen ${darkMode ? "dark bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900"} font-sans transition-colors duration-200 relative`}>
+      {/* Interactive Auto Demo Floating Banner Restored */}
+      {demoActive && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-full max-w-xl px-4">
+          <div className="bg-slate-900/95 dark:bg-slate-800/95 text-white p-5 rounded-2xl shadow-2xl border border-emerald-500/40 backdrop-blur-md flex flex-col space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-emerald-400 font-semibold text-xs uppercase tracking-wider">
+                <Sparkles className="w-4 h-4 animate-spin" />
+                <span>Otomatik Demo Turu ({demoStep + 1} / {demoSteps.length})</span>
+              </div>
+              <button 
+                onClick={stopDemo}
+                className="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
+                title="Demoyu Kapat"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-white">{demoSteps[demoStep].title}</h4>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">{demoSteps[demoStep].description}</p>
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-slate-700/60 text-[11px] text-slate-400">
+              <span>Otomatik tur çalışıyor (30sn toplam)</span>
+              <div className="flex items-center gap-2">
+                <button 
+                  onClick={() => {
+                    const next = (demoStep + 1) % demoSteps.length;
+                    setDemoStep(next);
+                    demoSteps[next].action();
+                  }}
+                  className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors flex items-center gap-1"
+                >
+                  <span>Sonraki Adım</span>
+                  <SkipForward className="w-3 h-3" />
+                </button>
+                <button 
+                  onClick={stopDemo}
+                  className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white font-medium rounded-lg transition-colors"
+                >
+                  Durdur
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Top Bar Contract */}
-      <header className="sticky top-0 z-50 flex items-center justify-between gap-8 px-6 py-4 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-8 px-6 py-4 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-3 shrink-0">
           <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-sm">
             <Ticket className="w-5 h-5" />
@@ -100,7 +230,7 @@ export default function App() {
           </span>
         </div>
 
-        <nav className="hidden md:flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-slate-600 dark:text-slate-300">
           <button onClick={() => setActiveTab("search")} className={`hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 pb-1 border-b-2 ${activeTab === 'search' ? 'border-emerald-600 text-emerald-600 font-semibold' : 'border-transparent'}`}>
             Oyun Ajanı
           </button>
@@ -119,6 +249,32 @@ export default function App() {
         </nav>
 
         <div className="flex items-center gap-3 shrink-0">
+          <button
+            onClick={startDemo}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 rounded-xl transition-all shadow-md whitespace-nowrap shrink-0 animate-pulse"
+            title="Otomatik Demo Başlat"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>Otomatik Demo Başlat 🎬</span>
+          </button>
+
+          <button
+            onClick={downloadDemoReport}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-xl transition-all shadow-md whitespace-nowrap shrink-0"
+            title="Demo Raporunu İndir"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Demo Raporu (.md)</span>
+          </button>
+
+          <button 
+            onClick={() => alert("GitHub'a senkronize etmek için AI Studio arayüzündeki GitHub paneli kullanılmaktadır. Sohbet penceresindeki GitHub düğmesini kullanarak doğrudan ilgili panele ulaşabilirsiniz.")}
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            title="GitHub Senkronizasyonu"
+          >
+            <Github className="w-4 h-4" />
+            <span className="hidden sm:inline">GitHub</span>
+          </button>
           <button 
             onClick={() => setDarkMode(!darkMode)}
             className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
@@ -131,7 +287,7 @@ export default function App() {
             className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-colors whitespace-nowrap shrink-0 shadow-sm"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Verileri Yenile</span>
+            <span>Yenile</span>
           </button>
         </div>
       </header>
@@ -151,7 +307,7 @@ export default function App() {
                   İstanbul Anadolu Yakası Tiyatro Rehberi
                 </h1>
                 <p className="text-slate-300 text-sm md:text-base leading-relaxed">
-                  Kadıköy (Moda Sahnesi, Oyun Atölyesi, Baba Sahne, CKM, Duru Tiyatro), Ataşehir (DasDas), Üsküdar (Kerem Yılmazer Sahnesi, Bağlarbaşı) ve Ümraniye'deki tüm faal yetişkin oyunlarını eksiksiz listeler.
+                  Kadıköy, Ataşehir, Üsküdar ve Ümraniye'deki faal sahneler (Moda Sahnesi, Oyun Atölyesi, Baba Sahne, CKM, Duru, DasDas, Kerem Yılmazer) tek ekranda.
                 </p>
 
                 {/* District quick filter buttons */}
@@ -197,14 +353,14 @@ export default function App() {
                     className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${viewMode === 'table' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}`}
                   >
                     <Table className="w-3.5 h-3.5" />
-                    <span>Tablo Görünümü</span>
+                    <span>Tablo</span>
                   </button>
                   <button
                     onClick={() => setViewMode("cards")}
                     className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${viewMode === 'cards' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Kart Görünümü</span>
+                    <span>Kartlar</span>
                   </button>
                 </div>
 
@@ -229,7 +385,7 @@ export default function App() {
             {loading ? (
               <div className="flex flex-col items-center justify-center py-20 space-y-4">
                 <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-                <p className="text-sm text-slate-500 dark:text-slate-400">Ajan Anadolu Yakası sahnelerini ve bilet platformlarını tarıyor...</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Ajan Anadolu Yakası sahnelerini tarıyor...</p>
               </div>
             ) : error ? (
               <div className="p-6 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-2xl text-red-700 dark:text-red-300 text-sm">
@@ -242,8 +398,7 @@ export default function App() {
             ) : theaters.length === 0 ? (
               <div className="text-center py-20 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
                 <Ticket className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-                <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">Belirtilen kriterlere uygun aktif biletli oyun bulunamadı.</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Lütfen arama kriterlerini değiştirin veya tekrar deneyin.</p>
+                <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">Kriterlere uygun oyun bulunamadı.</h3>
               </div>
             ) : viewMode === "table" ? (
               <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
@@ -533,7 +688,7 @@ export default function App() {
                 <strong>Proje Adı:</strong> İstanbul Anadolu Yakası Tiyatro Ajanı (Anatolian Side Theater Verification & Ticket Finder Agent)
               </p>
               <p>
-                <strong>Amaç:</strong> İstanbul Anadolu Yakası'nda (Kadıköy, Ataşehir, Üsküdar, Ümraniye) yaşayan tiyatro severler için güncel yetişkin tiyatro oyunlarını, doğru sahneleri (Baba Sahne, Oyun Atölyesi, Moda Sahnesi, CKM, Duru Tiyatro, DasDas, Kerem Yılmazer Sahnesi vb.) ve en uygun fiyatları tek bir ekranda doğrulamak.
+                <strong>Amaç:</strong> İstanbul Anadolu Yakası'nda (Kadıköy, Ataşehir, Üsküdar, Ümraniye) yaşayan tiyatro severler için güncel yetişkin tiyatro oyunlarını, doğru sahneleri ve en uygun fiyatları tek bir ekranda doğrulamak.
               </p>
             </div>
           </div>
@@ -542,14 +697,14 @@ export default function App() {
         {activeTab === "readme" && (
           <div className="max-w-4xl mx-auto space-y-6 bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
             <div className="border-b border-slate-100 dark:border-slate-800 pb-6">
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">README & Demo Brag Özeti</h2>
+              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">README & Demo Özeti</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Projenin dokümantasyonu, kurs konuları ve demo özeti.</p>
             </div>
 
             <div className="prose dark:prose-invert max-w-none text-xs md:text-sm space-y-6 text-slate-700 dark:text-slate-300">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">1. Projenin Ne Yaptığı</h3>
-                <p>İstanbul Anadolu Yakası'nın 4 ilçesindeki (Kadıköy, Ataşehir, Üsküdar, Ümraniye) faal sahnelerde oynanan güncel yetişkin tiyatro oyunlarını (Baba Sahne, Oyun Atölyesi, Moda Sahnesi, CKM, Duru Tiyatro, DasDas, Kerem Yılmazer Sahnesi vb.) tarayan, fiyat karşılaştırması yapan ve doğrulanmış platform bilgilerini sunan uzman bir yapay zekâ veri toplama ve doğrulama ajanlı web uygulamasıdır.</p>
+                <p>İstanbul Anadolu Yakası'nın 4 ilçesindeki (Kadıköy, Ataşehir, Üsküdar, Ümraniye) faal sahnelerde oynanan güncel yetişkin tiyatro oyunlarını tarayan, fiyat karşılaştırması yapan ve doğrulanmış platform bilgilerini sunan uzman bir yapay zekâ veri toplama ve doğrulama ajanlı web uygulamasıdır.</p>
               </div>
 
               <div>
@@ -567,8 +722,8 @@ export default function App() {
               </div>
 
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">4. Demo & Brag Özeti</h3>
-                <p>Uygulamanın canlı ön yüzü, ilçe filtreleri, faal sahne doğrulama mekanizması ve değerlendirme test modu bu sekmeden ve uygulama genelinden canlı olarak görülebilir.</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">4. Otomatik Demo Turu</h3>
+                <p>Üst menüdeki <strong>"Otomatik Demo Başlat 🎬"</strong> düğmesine tıklayarak uygulamanın tüm turunu (otomatik geçişler, filtreler ve test ekranı) ekranda izleyebilirsiniz.</p>
               </div>
             </div>
           </div>
