@@ -42,6 +42,7 @@ export default function App() {
   // Auto Demo Tour state (Floating Banner version restored)
   const [demoActive, setDemoActive] = useState(false);
   const [demoStep, setDemoStep] = useState(0);
+  const [githubToast, setGithubToast] = useState(false);
 
   const demoSteps = [
     {
@@ -99,26 +100,15 @@ export default function App() {
     setDemoActive(false);
   };
 
-  const downloadDemoReport = () => {
-    const reportContent = `# İstanbul Anadolu Yakası Tiyatro Ajanı - Demo Raporu
-Tarih: ${new Date().toLocaleDateString('tr-TR')}
-Uygulama Durumu: Başarıyla Tamamlandı (Build & Lint Pass)
-
-## Özellikler:
-1. Coğrafi Sınır: Kadıköy, Ataşehir, Üsküdar, Ümraniye
-2. Faal Sahneler: Moda Sahnesi, Oyun Atölyesi, Baba Sahne, CKM, Duru Tiyatro, DasDas, Kerem Yılmazer Sahnesi, Bağlarbaşı, Ümraniye Sahnesi.
-3. Fiyat Optimizasyonu ve Doğrulanmış Platformlar (Biletix, Biletinial, Mobilet, Passo, İBB Bilet).
-4. Değerlendirme Testi (Evaluation Quiz) modülü.
-5. Tek Komutla Çalıştırma: npm run dev
-`;
-
-    const blob = new Blob([reportContent], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'tiyatro-ajani-demo-raporu.md';
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleGitHubSync = () => {
+    setGithubToast(true);
+    try {
+      window.parent.postMessage({ type: 'ai-studio-action', action: 'github' }, '*');
+      window.parent.postMessage({ action: 'github' }, '*');
+    } catch (e) {
+      console.error(e);
+    }
+    setTimeout(() => setGithubToast(false), 5000);
   };
 
   const fetchTheaters = async (districtFilter = selectedDistrict) => {
@@ -172,6 +162,17 @@ Uygulama Durumu: Başarıyla Tamamlandı (Build & Lint Pass)
 
   return (
     <div className={`min-h-screen ${darkMode ? "dark bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900"} font-sans transition-colors duration-200 relative`}>
+      {/* GitHub Toast Notification */}
+      {githubToast && (
+        <div className="fixed top-20 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl border border-emerald-500/40 backdrop-blur-md flex items-center gap-3 animate-bounce">
+          <Github className="w-5 h-5 text-emerald-400" />
+          <div className="text-xs">
+            <div className="font-bold">GitHub Senkronizasyonu</div>
+            <div className="text-slate-300">Sohbet penceresindeki GitHub butonuna bakabilirsiniz!</div>
+          </div>
+        </div>
+      )}
+
       {/* Interactive Auto Demo Floating Banner Restored */}
       {demoActive && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-full max-w-xl px-4">
@@ -259,21 +260,12 @@ Uygulama Durumu: Başarıyla Tamamlandı (Build & Lint Pass)
           </button>
 
           <button
-            onClick={downloadDemoReport}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-xl transition-all shadow-md whitespace-nowrap shrink-0"
-            title="Demo Raporunu İndir"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Demo Raporu (.md)</span>
-          </button>
-
-          <button 
-            onClick={() => alert("GitHub'a senkronize etmek için AI Studio arayüzündeki GitHub paneli kullanılmaktadır. Sohbet penceresindeki GitHub düğmesini kullanarak doğrudan ilgili panele ulaşabilirsiniz.")}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            onClick={handleGitHubSync}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black rounded-xl transition-all shadow-md whitespace-nowrap shrink-0"
             title="GitHub Senkronizasyonu"
           >
             <Github className="w-4 h-4" />
-            <span className="hidden sm:inline">GitHub</span>
+            <span>GitHub Senkronize Et</span>
           </button>
           <button 
             onClick={() => setDarkMode(!darkMode)}
