@@ -205,46 +205,7 @@ async function startServer() {
     }
   });
 
-  app.post("/api/evaluate", async (req, res) => {
-    try {
-      const { answers } = req.body;
-      let score = 0;
-      const total = 4;
-      const details = [];
 
-      if (answers?.q1 === "kadikoy_atasehir_uskudar_umraniye") {
-        score += 1;
-        details.push({ question: 1, correct: true, explanation: "Doğru! Yalnızca Kadıköy, Ataşehir, Üsküdar ve Ümraniye taranır." });
-      } else {
-        details.push({ question: 1, correct: false, explanation: "Yanlış. Coğrafi sınır sadece Kadıköy, Ataşehir, Üsküdar ve Ümraniye'dir." });
-      }
-
-      if (answers?.q2 === "yetiskin") {
-        score += 1;
-        details.push({ question: 2, correct: true, explanation: "Doğru! Yalnızca yetişkin oyunları listelenir." });
-      } else {
-        details.push({ question: 2, correct: false, explanation: "Yanlış. Çocuk ve aile atölyeleri hariçtir." });
-      }
-
-      if (answers?.q3 === "en_dusuk_fiyat") {
-        score += 1;
-        details.push({ question: 3, correct: true, explanation: "Doğru! Aynı oyun için en uygun (en düşük) fiyatlı platform seçilir." });
-      } else {
-        details.push({ question: 3, correct: false, explanation: "Yanlış. Fiyat optimizasyonu en düşük fiyatlı platformu seçmeyi gerektirir." });
-      }
-
-      if (answers?.q4 === "calisan_link") {
-        score += 1;
-        details.push({ question: 4, correct: true, explanation: "Doğru! Kırık veya ana sayfa yönlendirmesi olan linkler kesinlikle kabul edilmez." });
-      } else {
-        details.push({ question: 4, correct: false, explanation: "Yanlış. Yalnızca çalışan doğrulanmış bilet bilgileri sunulur." });
-      }
-
-      res.json({ score, total, percentage: (score / total) * 100, details });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
 
   const isProduction = process.env.NODE_ENV === "production";
   let vite: any;

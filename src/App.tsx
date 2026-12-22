@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { 
   Search, MapPin, Ticket, ShieldCheck, CheckCircle2, AlertCircle, 
-  ExternalLink, Sparkles, RefreshCw, Award, BookOpen, Layers, 
+  ExternalLink, Sparkles, RefreshCw, BookOpen, Layers, 
   Sun, Moon, Table, LayoutGrid, Check, HelpCircle, FileText, Github,
-  Play, Pause, SkipForward, X, Download
+  Play, Pause, SkipForward, X, ExternalLink as LinkIcon
 } from "lucide-react";
 
 interface TheaterItem {
@@ -29,20 +29,12 @@ export default function App() {
   const [error, setError] = useState("");
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
   
-  // Evaluation quiz state
-  const [quizAnswers, setQuizAnswers] = useState({
-    q1: "",
-    q2: "",
-    q3: "",
-    q4: ""
-  });
-  const [quizResult, setQuizResult] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<"search" | "rules" | "evaluation" | "intent" | "readme">("search");
+  const [activeTab, setActiveTab] = useState<"search" | "rules" | "intent" | "readme">("search");
 
-  // Auto Demo Tour state (Floating Banner version restored)
+  // Auto Demo Tour state
   const [demoActive, setDemoActive] = useState(false);
   const [demoStep, setDemoStep] = useState(0);
-  const [githubToast, setGithubToast] = useState(false);
+  const [githubModalOpen, setGithubModalOpen] = useState(false);
 
   const demoSteps = [
     {
@@ -61,12 +53,7 @@ export default function App() {
       action: () => { setActiveTab("search"); setSelectedDistrict("Ataşehir"); fetchTheaters("Ataşehir"); }
     },
     {
-      title: "04. Ajan Değerlendirme Testi (Evaluation Quiz)",
-      description: "Ajanın kurallara (coğrafi sınır, yetişkin kısıtı, en uygun fiyat) uyumunu test eden puanlı değerlendirme quiz ekranı.",
-      action: () => { setActiveTab("evaluation"); }
-    },
-    {
-      title: "05. README & Demo Tamamlama",
+      title: "04. README & Demo Tamamlama",
       description: "Tüm geliştirme adımları, tek komutla çalıştırma (`npm run dev`), Context-Action-Control kurs konuları ve GitHub senkronizasyonu tamamlandı!",
       action: () => { setActiveTab("readme"); }
     }
@@ -85,7 +72,7 @@ export default function App() {
           demoSteps[next].action();
           return next;
         });
-      }, 6000); // 6 seconds per step = 30 seconds total
+      }, 6000); // 6 seconds per step = 24 seconds total
     }
     return () => clearInterval(timer);
   }, [demoActive]);
@@ -100,15 +87,14 @@ export default function App() {
     setDemoActive(false);
   };
 
-  const handleGitHubSync = () => {
-    setGithubToast(true);
+  const handleGitHubSyncClick = () => {
+    setGithubModalOpen(true);
     try {
       window.parent.postMessage({ type: 'ai-studio-action', action: 'github' }, '*');
       window.parent.postMessage({ action: 'github' }, '*');
     } catch (e) {
       console.error(e);
     }
-    setTimeout(() => setGithubToast(false), 5000);
   };
 
   const fetchTheaters = async (districtFilter = selectedDistrict) => {
@@ -145,35 +131,56 @@ export default function App() {
     fetchTheaters("Tümü");
   }, []);
 
-  const handleQuizSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const res = await fetch("/api/evaluate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers: quizAnswers })
-      });
-      const data = await res.json();
-      setQuizResult(data);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   return (
     <div className={`min-h-screen ${darkMode ? "dark bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900"} font-sans transition-colors duration-200 relative`}>
-      {/* GitHub Toast Notification */}
-      {githubToast && (
-        <div className="fixed top-20 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl border border-emerald-500/40 backdrop-blur-md flex items-center gap-3 animate-bounce">
-          <Github className="w-5 h-5 text-emerald-400" />
-          <div className="text-xs">
-            <div className="font-bold">GitHub Senkronizasyonu</div>
-            <div className="text-slate-300">Sohbet penceresindeki GitHub butonuna bakabilirsiniz!</div>
+      {/* GitHub Sync Modal */}
+      {githubModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-2xl">
+                  <Github className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">GitHub Senkronizasyonu</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Projenizi GitHub'a aktarın</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setGithubModalOpen(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
+              <p>
+                AI Studio ortamında tarayıcı içi güvenlik kuralları (CORS / Iframe izolasyonu) nedeniyle doğrudan uygulama içinden GitHub OAuth paneli tetiklenememektedir.
+              </p>
+              <p className="font-medium text-slate-800 dark:text-slate-200">
+                Projenizi GitHub'a göndermek için:
+              </p>
+              <ol className="list-decimal pl-4 space-y-1.5">
+                <li>Sohbet penceresindeki <strong>GitHub</strong> düğmesine tıklayın.</li>
+                <li>Veya üst sağdaki AI Studio araç çubuğunda bulunan GitHub simgesini kullanın.</li>
+              </ol>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                onClick={() => setGithubModalOpen(false)}
+                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl transition-colors shadow-sm"
+              >
+                Anladım, Kapat
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Interactive Auto Demo Floating Banner Restored */}
+      {/* Interactive Auto Demo Floating Banner */}
       {demoActive && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-full max-w-xl px-4">
           <div className="bg-slate-900/95 dark:bg-slate-800/95 text-white p-5 rounded-2xl shadow-2xl border border-emerald-500/40 backdrop-blur-md flex flex-col space-y-3">
@@ -195,7 +202,7 @@ export default function App() {
               <p className="text-xs text-slate-300 mt-1 leading-relaxed">{demoSteps[demoStep].description}</p>
             </div>
             <div className="flex items-center justify-between pt-2 border-t border-slate-700/60 text-[11px] text-slate-400">
-              <span>Otomatik tur çalışıyor (30sn toplam)</span>
+              <span>Otomatik tur çalışıyor</span>
               <div className="flex items-center gap-2">
                 <button 
                   onClick={() => {
@@ -238,9 +245,6 @@ export default function App() {
           <button onClick={() => setActiveTab("rules")} className={`hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 pb-1 border-b-2 ${activeTab === 'rules' ? 'border-emerald-600 text-emerald-600 font-semibold' : 'border-transparent'}`}>
             Kurallar & Sınırlar
           </button>
-          <button onClick={() => setActiveTab("evaluation")} className={`hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 pb-1 border-b-2 ${activeTab === 'evaluation' ? 'border-emerald-600 text-emerald-600 font-semibold' : 'border-transparent'}`}>
-            Değerlendirme Testi
-          </button>
           <button onClick={() => setActiveTab("intent")} className={`hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 pb-1 border-b-2 ${activeTab === 'intent' ? 'border-emerald-600 text-emerald-600 font-semibold' : 'border-transparent'}`}>
             Proje Niyeti
           </button>
@@ -260,13 +264,14 @@ export default function App() {
           </button>
 
           <button
-            onClick={handleGitHubSync}
+            onClick={handleGitHubSyncClick}
             className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black rounded-xl transition-all shadow-md whitespace-nowrap shrink-0"
             title="GitHub Senkronizasyonu"
           >
             <Github className="w-4 h-4" />
             <span>GitHub Senkronize Et</span>
           </button>
+
           <button 
             onClick={() => setDarkMode(!darkMode)}
             className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
@@ -520,154 +525,6 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === "evaluation" && (
-          <div className="max-w-3xl mx-auto space-y-8 bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Ajan Değerlendirme Testi (Evaluation Quiz)</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Ajanın filtreleme ve doğrulama mantığını test etmek için aşağıdaki soruları yanıtlayın.</p>
-            </div>
-
-            <form onSubmit={handleQuizSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  1. Hangi ilçeler coğrafi kapsamda taranacaktır?
-                </label>
-                <div className="space-y-2">
-                  {[
-                    { id: "kadikoy_atasehir_uskudar_umraniye", label: "Kadıköy, Ataşehir, Üsküdar ve Ümraniye" },
-                    { id: "tum_istanbul", label: "Tüm İstanbul" }
-                  ].map((opt) => (
-                    <label key={opt.id} className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <input 
-                        type="radio" 
-                        name="q1" 
-                        value={opt.id} 
-                        checked={quizAnswers.q1 === opt.id}
-                        onChange={(e) => setQuizAnswers({...quizAnswers, q1: e.target.value})}
-                        className="text-emerald-600 focus:ring-emerald-500"
-                        required
-                      />
-                      <span className="text-xs text-slate-800 dark:text-slate-200">{opt.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  2. Hedef kitle kısıtlaması nedir?
-                </label>
-                <div className="space-y-2">
-                  {[
-                    { id: "yetiskin", label: "Yalnızca Yetişkin Oyunları" },
-                    { id: "cocuk", label: "Çocuk oyunları" }
-                  ].map((opt) => (
-                    <label key={opt.id} className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <input 
-                        type="radio" 
-                        name="q2" 
-                        value={opt.id} 
-                        checked={quizAnswers.q2 === opt.id}
-                        onChange={(e) => setQuizAnswers({...quizAnswers, q2: e.target.value})}
-                        className="text-emerald-600 focus:ring-emerald-500"
-                        required
-                      />
-                      <span className="text-xs text-slate-800 dark:text-slate-200">{opt.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  3. Fiyat optimizasyonu kuralı nedir?
-                </label>
-                <div className="space-y-2">
-                  {[
-                    { id: "en_dusuk_fiyat", label: "En uygun (en düşük) fiyatlı platform seçilir" },
-                    { id: "rastgele", label: "Rastgele seçilir" }
-                  ].map((opt) => (
-                    <label key={opt.id} className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <input 
-                        type="radio" 
-                        name="q3" 
-                        value={opt.id} 
-                        checked={quizAnswers.q3 === opt.id}
-                        onChange={(e) => setQuizAnswers({...quizAnswers, q3: e.target.value})}
-                        className="text-emerald-600 focus:ring-emerald-500"
-                        required
-                      />
-                      <span className="text-xs text-slate-800 dark:text-slate-200">{opt.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  4. Bilet linkleri durumu nedir?
-                </label>
-                <div className="space-y-2">
-                  {[
-                    { id: "calisan_link", label: "Doğrulanmış platform ve fiyat bilgisi sunulur (linkler kaldırılmıştır)" },
-                    { id: "uydurma", label: "Uydurma linkler verilir" }
-                  ].map((opt) => (
-                    <label key={opt.id} className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <input 
-                        type="radio" 
-                        name="q4" 
-                        value={opt.id} 
-                        checked={quizAnswers.q4 === opt.id}
-                        onChange={(e) => setQuizAnswers({...quizAnswers, q4: e.target.value})}
-                        className="text-emerald-600 focus:ring-emerald-500"
-                        required
-                      />
-                      <span className="text-xs text-slate-800 dark:text-slate-200">{opt.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition-colors shadow-sm"
-              >
-                Testi Değerlendir ve Puanı Hesapla
-              </button>
-            </form>
-
-            {quizResult && (
-              <div className="p-6 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-                    <Award className="w-5 h-5 text-emerald-600" />
-                    <span>Değerlendirme Sonucu</span>
-                  </div>
-                  <span className="px-3 py-1 bg-emerald-600 text-white font-bold rounded-full text-sm">
-                    {quizResult.score} / {quizResult.total} ({quizResult.percentage}%)
-                  </span>
-                </div>
-
-                <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-                  {quizResult.details.map((d: any, idx: number) => (
-                    <div key={idx} className="flex items-start gap-2 text-xs">
-                      {d.correct ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                      ) : (
-                        <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                      )}
-                      <div>
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">Soru {d.question}:</span>{" "}
-                        <span className="text-slate-600 dark:text-slate-400">{d.explanation}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
         {activeTab === "intent" && (
           <div className="max-w-4xl mx-auto space-y-6 bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
             <div className="border-b border-slate-100 dark:border-slate-800 pb-6">
@@ -709,13 +566,13 @@ export default function App() {
                 <ul className="list-disc pl-5 space-y-2">
                   <li><strong>Context (Bağlam):</strong> <code>server.ts</code> içinde kullanılan sistem talimatları (<code>system_instruction</code>) ve coğrafi/sanatsal kısıtlama kuralları.</li>
                   <li><strong>Action (Eylem):</strong> Ajan veri doğrulama ve filtreleme algoritmaları ile oyunlar, faal sahneler ve platformlar eşleştirilir.</li>
-                  <li><strong>Control (Kontrol):</strong> Uygulama içindeki Değerlendirme Testi (Evaluation Quiz) modülü ile ajanın kurallara uyumu denetlenir.</li>
+                  <li><strong>Control (Kontrol):</strong> Uygulama içi testler, hata yönetimi ve gözlemlenebilirlik kuralları.</li>
                 </ul>
               </div>
 
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">4. Otomatik Demo Turu</h3>
-                <p>Üst menüdeki <strong>"Otomatik Demo Başlat 🎬"</strong> düğmesine tıklayarak uygulamanın tüm turunu (otomatik geçişler, filtreler ve test ekranı) ekranda izleyebilirsiniz.</p>
+                <p>Üst menüdeki <strong>"Otomatik Demo Başlat 🎬"</strong> düğmesine tıklayarak uygulamanın tüm turunu (otomatik geçişler, filtreler ve sekmeler) ekranda izleyebilirsiniz.</p>
               </div>
             </div>
           </div>
